@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>思維升級課程：學校行政重複事務 AI Demo 地圖</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17202a;
+      --muted: #5c6773;
+      --line: #d7dee8;
+      --paper: #f7f9fc;
+      --panel: #ffffff;
+      --blue: #2166a5;
+      --green: #1f7a5b;
+      --amber: #a76512;
+      --red: #b13b3b;
+      --teal: #0f766e;
+      --violet: #6952a3;
+      --shadow: 0 18px 45px rgba(28, 39, 54, .09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.55;
+    }
+
+    header {
+      background: #102436;
+      color: #fff;
+      padding: 42px 28px 34px;
+    }
+
+    .wrap {
+      width: min(1160px, calc(100% - 36px));
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 5px 10px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 999px;
+      color: #d8e6f5;
+      font-size: 13px;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(30px, 5vw, 58px);
+      line-height: 1.05;
+      letter-spacing: 0;
+      max-width: 900px;
+    }
+
+    .lead {
+      max-width: 840px;
+      color: #dbe6ef;
+      font-size: 18px;
+      margin: 0;
+    }
+
+    main { padding: 28px 0 48px; }
+
+    section {
+      margin-top: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section-head {
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 23px;
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+      padding: 20px 24px 24px;
+    }
+
+    .summary-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .metric {
+      min-height: 138px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: #fbfcfe;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 36px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 18px 24px 4px;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 9px 13px;
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    button.active {
+      background: #17324d;
+      color: #fff;
+      border-color: #17324d;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding: 18px 24px 24px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 300px;
+    }
+
+    .card.hidden { display: none; }
+
+    .tagrow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      background: #eef3f8;
+      color: #31455c;
+      white-space: nowrap;
+    }
+
+    .tag.role-admin { background: #e9f2fb; color: var(--blue); }
+    .tag.role-homeroom { background: #e8f6f0; color: var(--green); }
+    .tag.role-subject { background: #fff3dc; color: var(--amber); }
+    .tag.risk-low { background: #e8f6f0; color: var(--green); }
+    .tag.risk-mid { background: #fff3dc; color: var(--amber); }
+    .tag.risk-high { background: #fdeaea; color: var(--red); }
+
+    .card h3 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.25;
+    }
+
+    .score {
+      display: grid;
+      gap: 7px;
+      margin-top: auto;
+    }
+
+    .bar {
+      display: grid;
+      grid-template-columns: 78px 1fr 26px;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .track {
+      height: 8px;
+      border-radius: 999px;
+      background: #e8edf3;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: calc(var(--v) * 20%);
+      background: var(--teal);
+    }
+
+    .risk .fill { background: var(--red); }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      padding: 20px 24px 24px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfcfe;
+      min-height: 138px;
+    }
+
+    .step b {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin-bottom: 10px;
+      border-radius: 50%;
+      background: #17324d;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .matrix {
+      padding: 20px 24px 24px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+    }
+
+    th, td {
+      padding: 12px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f4f9;
+      color: #25364a;
+      font-size: 14px;
+    }
+
+    .priority {
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .note-band {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 16px;
+      padding: 20px 24px 24px;
+    }
+
+    .note {
+      border-left: 5px solid var(--violet);
+      background: #f7f5ff;
+      padding: 16px;
+      border-radius: 8px;
+    }
+
+    .note.warning {
+      border-left-color: var(--red);
+      background: #fff6f6;
+    }
+
+    .sources {
+      padding: 18px 24px 24px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .sources a { color: var(--blue); }
+
+    @media (max-width: 900px) {
+      .summary-grid, .cards, .workflow, .note-band {
+        grid-template-columns: 1fr;
+      }
+
+      header { padding: 32px 18px 28px; }
+      .wrap { width: min(100% - 24px, 1160px); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="eyebrow">2026-07-07 線上研習｜思維升級</div>
+      <h1>學校行政重複事務 AI Demo 地圖</h1>
+      <p class="lead">目標不是展示 AI 很會聊天，而是讓行政老師、專任老師與導師看到：把一份公告、一張表、一段會議紀錄，轉成可追蹤、可發布、可檢核的工作成果。</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div class="section-head">
+        <h2>先看結論</h2>
+        <p>最適合放在這堂課 Demo 的題材，應優先符合三個條件：常見、可匿名、能在 5 到 8 分鐘內看見前後差異。</p>
+      </div>
+      <div class="grid summary-grid">
+        <div class="metric"><strong>12</strong><span>個可示範的行政事務候選</span></div>
+        <div class="metric"><strong>4</strong><span>個最推薦現場 Demo：通知轉寫、表單追蹤、會議摘要、資料整理</span></div>
+        <div class="metric"><strong>3</strong><span>個角色視角：行政、導師、專任教師</span></div>
+        <div class="metric"><strong>1</strong><span>條底線：不要用真實學生個資做公開示範</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>Demo 候選清單</h2>
+        <p>點選角色篩選。分數 5 代表越適合；資料風險 5 代表越需要保守處理。</p>
+      </div>
+      <div class="controls" aria-label="角色篩選">
+        <button class="active" data-filter="all">全部</button>
+        <button data-filter="admin">行政老師</button>
+        <button data-filter="homeroom">導師</button>
+        <button data-filter="subject">專任老師</button>
+      </div>
+      <div class="cards" id="cards">
+        <article class="card" data-role="admin homeroom subject">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-homeroom">導師</span><span class="tag role-subject">專任</span><span class="tag risk-low">低風險</span></div>
+          <h3>公告轉成多版本訊息</h3>
+          <p>把處室公告、公文重點或活動說明，轉成教師版、學生版、家長版、班群短訊與提醒清單。</p>
+          <p><b>課堂亮點：</b>同一份資料，立即產出不同語氣與長度，最容易讓老師有感。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:1"></div></div><span>1</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin homeroom subject">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-homeroom">導師</span><span class="tag role-subject">專任</span><span class="tag risk-low">低風險</span></div>
+          <h3>表單回收狀態整理</h3>
+          <p>將 Google 表單、Excel 或報名名單整理成「已交、未交、需補件、待確認」，再產生提醒訊息。</p>
+          <p><b>課堂亮點：</b>可用假資料做完整流程，直接解決催繳、報名、回條與研習統計。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:2"></div></div><span>2</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin subject">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-subject">專任</span><span class="tag risk-low">低風險</span></div>
+          <h3>會議紀錄變待辦追蹤表</h3>
+          <p>把會議逐字稿、討論紀錄或手寫摘要，整理成決議、負責人、期限、待追蹤事項。</p>
+          <p><b>課堂亮點：</b>能展示「摘要不是終點」，AI 可以接著變成行政追蹤表。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:2"></div></div><span>2</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag risk-low">低風險</span></div>
+          <h3>成果報告初稿產生</h3>
+          <p>把活動流程、照片說明、參與人數、回饋摘要，整理成成果報告段落與可貼進簡報的文字。</p>
+          <p><b>課堂亮點：</b>行政老師最常遇到，適合示範從零散資料到正式文字。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:2"></div></div><span>2</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="homeroom">
+          <div class="tagrow"><span class="tag role-homeroom">導師</span><span class="tag risk-mid">中風險</span></div>
+          <h3>缺曠追蹤與提醒腳本</h3>
+          <p>用匿名出缺席資料產生「需關心、需聯絡、需通報」清單，以及給家長的中性提醒文字。</p>
+          <p><b>課堂亮點：</b>很貼近導師工作，但示範時務必使用假名與情境資料。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="homeroom">
+          <div class="tagrow"><span class="tag role-homeroom">導師</span><span class="tag risk-mid">中風險</span></div>
+          <h3>親師溝通訊息草稿</h3>
+          <p>將事件紀錄轉成客觀、避免標籤化的電話稿、LINE 訊息、追蹤紀錄與後續觀察重點。</p>
+          <p><b>課堂亮點：</b>能示範 AI 幫老師降溫文字，但不能讓 AI 取代專業判斷。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin subject">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-subject">專任</span><span class="tag risk-low">低風險</span></div>
+          <h3>競賽、研習、活動報名包</h3>
+          <p>從活動簡章萃取日期、資格、報名欄位、提醒文案，並產生校內轉知、名單模板與檢核表。</p>
+          <p><b>課堂亮點：</b>文件轉資料表的效果明顯，適合接著示範批次產生提醒。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:1"></div></div><span>1</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="subject homeroom">
+          <div class="tagrow"><span class="tag role-subject">專任</span><span class="tag role-homeroom">導師</span><span class="tag risk-mid">中風險</span></div>
+          <h3>作業與補交名單追蹤</h3>
+          <p>整理課堂作業、補交、訂正狀態，產出班級統計、個別提醒與下次上課待處理名單。</p>
+          <p><b>課堂亮點：</b>專任老師有感，但示範資料要去識別化。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:3"></div></div><span>3</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag risk-low">低風險</span></div>
+          <h3>校內設備報修分類</h3>
+          <p>把報修文字整理成地點、類型、急迫性、派工建議與回覆訊息，協助總務快速分流。</p>
+          <p><b>課堂亮點：</b>低個資、容易做成表格，適合示範分類規則與優先序。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:3"></div></div><span>3</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:1"></div></div><span>1</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin homeroom">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-homeroom">導師</span><span class="tag risk-mid">中風險</span></div>
+          <h3>輔導、特教或高關懷轉介摘要</h3>
+          <p>將觀察紀錄整理成客觀事實、已採取措施、待確認事項與會議提問。</p>
+          <p><b>課堂亮點：</b>現場需求高，但公開 Demo 不建議碰真實案例，只能用完全虛構案例。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:3"></div></div><span>3</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:5"></div></div><span>5</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin subject">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-subject">專任</span><span class="tag risk-low">低風險</span></div>
+          <h3>課程計畫與審查資料對照</h3>
+          <p>把課程計畫、審查表、成果資料對照出缺漏欄位，產生補件清單。</p>
+          <p><b>課堂亮點：</b>適合行政與領域召集人，但要先準備格式清楚的範例檔。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:3"></div></div><span>3</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:2"></div></div><span>2</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-role="admin homeroom subject">
+          <div class="tagrow"><span class="tag role-admin">行政</span><span class="tag role-homeroom">導師</span><span class="tag role-subject">專任</span><span class="tag risk-low">低風險</span></div>
+          <h3>資料夾檔名與素材整理</h3>
+          <p>把照片、講義、簽到表、成果圖檔依活動、日期、用途建立命名規則與清單。</p>
+          <p><b>課堂亮點：</b>很實用，但畫面不如文字轉換震撼，適合放在延伸工具段落。</p>
+          <div class="score">
+            <div class="bar"><span>現場感</span><div class="track"><div class="fill" style="--v:3"></div></div><span>3</span></div>
+            <div class="bar"><span>可操作</span><div class="track"><div class="fill" style="--v:4"></div></div><span>4</span></div>
+            <div class="bar risk"><span>資料風險</span><div class="track"><div class="fill" style="--v:1"></div></div><span>1</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>最推薦的課堂 Demo 流程</h2>
+        <p>這條流程可以在一堂課裡示範「AI 決策大腦」的核心：先定義任務，再讓 AI 產出可檢查的工作物，而不是只問答。</p>
+      </div>
+      <div class="workflow">
+        <div class="step"><b>1</b><h3>丟入原始資料</h3><p>一份公告、一張假資料表、一段會議文字即可。</p></div>
+        <div class="step"><b>2</b><h3>先抽任務</h3><p>請 AI 列出對象、期限、責任人、資料欄位與風險。</p></div>
+        <div class="step"><b>3</b><h3>轉成工作物</h3><p>產出家長訊息、追蹤表、提醒清單或成果報告。</p></div>
+        <div class="step"><b>4</b><h3>人工審核</h3><p>檢查事實、語氣、個資、法規與校內慣例。</p></div>
+        <div class="step"><b>5</b><h3>建立模板</h3><p>把好用提示詞固定成下次可重複使用的 SOP。</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>優先順序矩陣</h2>
+        <p>建議先示範低風險高回報項目，再提醒哪些項目只能用假資料或校內封閉環境處理。</p>
+      </div>
+      <div class="matrix">
+        <table>
+          <thead>
+            <tr>
+              <th>優先</th>
+              <th>事務</th>
+              <th>適合對象</th>
+              <th>Demo 方式</th>
+              <th>現場可解決的痛點</th>
+              <th>注意事項</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="priority">A+</td>
+              <td>公告轉多版本訊息</td>
+              <td>行政、導師、專任</td>
+              <td>同一份公告轉成教師信、班群短訊、學生提醒</td>
+              <td>減少重寫、降低漏講、統一口徑</td>
+              <td>避免放入未公開個資或校內敏感資訊</td>
+            </tr>
+            <tr>
+              <td class="priority">A+</td>
+              <td>表單回收與追蹤</td>
+              <td>行政、導師、專任</td>
+              <td>假資料 CSV 轉缺交名單、統計、提醒文案</td>
+              <td>催繳、報名、回條、研習統計</td>
+              <td>示範時用座號或假名，不用真實姓名</td>
+            </tr>
+            <tr>
+              <td class="priority">A</td>
+              <td>會議紀錄轉待辦</td>
+              <td>行政、領召</td>
+              <td>逐字稿轉決議、期限、責任分工</td>
+              <td>開完會後的追蹤成本</td>
+              <td>重要決議仍需人工確認</td>
+            </tr>
+            <tr>
+              <td class="priority">A</td>
+              <td>活動簡章轉報名包</td>
+              <td>行政、專任</td>
+              <td>簡章轉欄位表、校內公告、提醒時程</td>
+              <td>競賽、研習、營隊資訊重複整理</td>
+              <td>日期、資格、費用要人工複核</td>
+            </tr>
+            <tr>
+              <td class="priority">B</td>
+              <td>親師溝通草稿</td>
+              <td>導師</td>
+              <td>虛構事件轉客觀訊息與電話稿</td>
+              <td>降低情緒字眼、節省措辭時間</td>
+              <td>不能貼真實學生事件；老師保留最後判斷</td>
+            </tr>
+            <tr>
+              <td class="priority">B</td>
+              <td>缺曠提醒</td>
+              <td>導師、學務</td>
+              <td>匿名缺席紀錄轉追蹤清單</td>
+              <td>避免漏追蹤、協助整理通報前資訊</td>
+              <td>公開課只用假資料；真實流程依校內規範</td>
+            </tr>
+            <tr>
+              <td class="priority">C</td>
+              <td>輔導或特教摘要</td>
+              <td>導師、輔導、行政</td>
+              <td>完全虛構案例轉會議提問與事實摘要</td>
+              <td>整理複雜紀錄、避免主觀標籤</td>
+              <td>高敏感資料，不建議作公開實機示範</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>課程設計提醒</h2>
+        <p>這些提醒可直接放入研習講義或講師備忘。</p>
+      </div>
+      <div class="note-band">
+        <div class="note">
+          <h3>主軸建議</h3>
+          <p>用「行政工作不是一個 prompt，而是一條流程」來講。示範時不要只停在產出文字，要讓老師看到 AI 如何協助拆任務、整理資料、建立追蹤表、產生下一步。</p>
+        </div>
+        <div class="note warning">
+          <h3>資料安全底線</h3>
+          <p>公開 Demo 一律用虛構資料、座號、班級代號。涉及學生身分、輔導、家庭、健康、懲處、缺曠、成績等資料，只能示範格式與流程，不示範真實內容。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <h2>資料依據</h2>
+        <p>以下是本頁判斷時用到的公開資料與研究脈絡。</p>
+      </div>
+      <div class="sources">
+        <ol>
+          <li>《國民教育法》第 20 條：學校為辦理教務、學生事務、總務等事務，依規模設單位；主任多由專任教師聘兼，組長可由教師兼任。來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=H0070001" target="_blank" rel="noreferrer">全國法規資料庫</a>。</li>
+          <li>《國民小學與國民中學班級編制及教職員員額編制準則》第 4 條：國民中學各處室主任、組長有教師兼任設計，顯示行政與教學角色交疊。來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=H0070006" target="_blank" rel="noreferrer">全國法規資料庫</a>。</li>
+          <li>《強迫入學條例》第 8-1 條與第 9 條：不明原因未到校達三天以上與中輟、長期缺課有通報與復學輔導流程，適合作為「只用匿名資料」的流程型 Demo。來源：<a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=H0070002" target="_blank" rel="noreferrer">全國法規資料庫</a>。</li>
+          <li>教師對 AI 的期待常包含行政任務自動化，但教育場域仍需注意社會情緒、隱私與專業判斷。參考：<a href="https://arxiv.org/abs/2405.13065" target="_blank" rel="noreferrer">Oh & Ahn, 2024</a>；<a href="https://arxiv.org/abs/2507.00456" target="_blank" rel="noreferrer">Dennison et al., 2025</a>。</li>
+          <li>臺灣生成式 AI 使用脈絡強調機密、個資、著作權、資安與人工最終判斷；本頁將其轉成課堂 Demo 的資料安全底線。參考：<a href="https://zh.wikipedia.org/wiki/%E4%BA%BA%E5%B7%A5%E6%99%BA%E6%85%A7%E5%9F%BA%E6%9C%AC%E6%B3%95" target="_blank" rel="noreferrer">人工智慧基本法與生成式 AI 參考指引脈絡</a>。</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const buttons = document.querySelectorAll("button[data-filter]");
+    const cards = document.querySelectorAll(".card");
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        buttons.forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        const filter = button.dataset.filter;
+        cards.forEach((card) => {
+          const roles = card.dataset.role.split(" ");
+          card.classList.toggle("hidden", filter !== "all" && !roles.includes(filter));
+        });
+      });
+    });
+  </script>
+</body>
+</html>
